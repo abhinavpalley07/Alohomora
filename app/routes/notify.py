@@ -1,7 +1,7 @@
 from fastapi import APIRouter, Depends, HTTPException
-from datetime import datetime
+from datetime import datetime, timezone
 from bson import ObjectId
-from typing import List
+from bson.errors import InvalidId
 
 from ..database import get_db
 from ..schemas import NotificationCreate, NotificationResponse, NotifyRespondRequest
@@ -48,7 +48,7 @@ async def create_notification(notification: NotificationCreate, db = Depends(get
         "location": notification.location,
         "status": "PENDING",
         "eta": None,
-        "created_at": datetime.utcnow()
+        "created_at": datetime.now(timezone.utc)
     }
     
     result = await notifications_collection.insert_one(new_notification)
@@ -69,7 +69,7 @@ async def respond_to_notification(response: NotifyRespondRequest, db = Depends(g
     # Convert string ID to ObjectId for query
     try:
         oid = ObjectId(response.notification_id)
-    except:
+    except InvalidId:
         raise HTTPException(status_code=400, detail="Invalid ID format")
 
     # Update the document
